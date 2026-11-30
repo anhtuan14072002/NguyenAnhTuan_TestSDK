@@ -1,11 +1,13 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Purchasing;
+using UnityEngine.UI;
 
 public sealed class IapTest : MonoBehaviour
 {
     [SerializeField] string productId = "sdk_test_coin";
     [SerializeField] CanvasGroup demoControls;
+    [SerializeField] Button purchaseButton;
     [SerializeField] GameObject iapSuccessNotification;
     [SerializeField] GameObject iapFailureNotification;
 
@@ -19,7 +21,7 @@ public sealed class IapTest : MonoBehaviour
         if (!purchaseReady)
             return;
 
-        purchaseReady = false;
+        SetPurchaseReady(false);
         HidePurchaseResult();
         demoControls.interactable = false;
         demoControls.blocksRaycasts = false;
@@ -31,7 +33,7 @@ public sealed class IapTest : MonoBehaviour
         store = UnityIAPServices.StoreController("fake");
         store.OnStoreDisconnected += failure =>
         {
-            purchaseReady = false;
+            SetPurchaseReady(false);
             StartCoroutine(RestoreDemoInput());
             Debug.LogWarning(failure.message);
         };
@@ -41,29 +43,31 @@ public sealed class IapTest : MonoBehaviour
         store.OnProductsFetched += _ =>
         {
             var product = store.GetProductById(productId);
-            purchaseReady = product != null && product.availableToPurchase;
+            SetPurchaseReady(product != null && product.availableToPurchase);
+            Debug.Log($"[IAP] Product ready: {purchaseReady} at {Time.realtimeSinceStartup:F2}s.");
             store.FetchPurchases();
         };
         store.OnPurchasePending += store.ConfirmPurchase;
         store.OnPurchaseDeferred += _ =>
         {
-            purchaseReady = true;
+            SetPurchaseReady(true);
             StartCoroutine(RestoreDemoInput());
         };
         store.OnPurchaseFailed += order =>
         {
-            purchaseReady = true;
+            SetPurchaseReady(true);
             StartCoroutine(RestoreDemoInput());
             Debug.LogWarning($"Purchase failed: {order.FailureReason}");
             ShowPurchaseResult(false);
         };
         store.OnPurchaseConfirmed += order =>
         {
-            purchaseReady = true;
+            SetPurchaseReady(true);
             StartCoroutine(RestoreDemoInput());
             ShowPurchaseResult(order is ConfirmedOrder);
         };
         store.OnStoreConnected += FetchDemoProduct;
+        Debug.Log($"[IAP] Connecting at {Time.realtimeSinceStartup:F2}s.");
         _ = store.Connect();
 
         void FetchDemoProduct()
@@ -71,6 +75,12 @@ public sealed class IapTest : MonoBehaviour
             var product = new ProductDefinition(productId, ProductType.Consumable);
             store.FetchProducts(new() { product });
         }
+    }
+
+    void SetPurchaseReady(bool ready)
+    {
+        purchaseReady = ready;
+        purchaseButton.interactable = ready;
     }
 
     IEnumerator RestoreDemoInput()

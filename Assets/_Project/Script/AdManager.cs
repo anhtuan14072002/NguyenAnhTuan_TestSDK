@@ -19,7 +19,7 @@ public sealed class AdManager : MonoBehaviour
         Max
     }
 
-    public event Action<AdFormat, string> StatusChanged;
+    public event Action<AdFormat, string, bool> StatusChanged;
 #if UNITY_EDITOR
     public event Action<bool> FullscreenVisibilityChanged;
 #endif
@@ -168,12 +168,12 @@ public sealed class AdManager : MonoBehaviour
                 if (error != null || ad == null)
                 {
                     var message = $"Load failed. Tap to retry: {error?.GetMessage()}";
-                    SetStatus(format, previousResult == null ? message : $"{previousResult} {message}");
+                    SetStatus(format, previousResult == null ? message : $"{previousResult} {message}", true);
                     return;
                 }
 
                 display = setup(ad);
-                SetStatus(format, previousResult == null ? "Ad ready." : $"{previousResult} Next ad ready.");
+                SetStatus(format, previousResult == null ? "Ad ready." : $"{previousResult} Next ad ready.", true);
                 if (showWhenReady && display.CanShow())
                     Show();
             }
@@ -230,18 +230,27 @@ public sealed class AdManager : MonoBehaviour
         Action hide = Hide;
 
         destroyAds += () => view?.Destroy();
-        SetStatus(format, "Ad can be loaded.");
+        Load();
         return Toggle;
 
         void Hide()
         {
             view.Hide();
             hideBanner = null;
-            SetStatus(format, "Ad hidden.");
+            SetStatus(format, "Ad hidden.", true);
         }
 
         void Toggle()
         {
+            if (view == null)
+            {
+                Load(true);
+                return;
+            }
+
+            if (!loaded)
+                return;
+
             if (hideBanner == hide)
             {
                 hide();
@@ -251,15 +260,15 @@ public sealed class AdManager : MonoBehaviour
             hideBanner?.Invoke();
             hideBanner = hide;
 
-            if (view != null)
-            {
-                view.Show();
-                SetStatus(format, loaded ? "Ad visible." : "Loading ad...");
-                return;
-            }
+            view.Show();
+            SetStatus(format, "Ad visible.", true);
+        }
 
+        void Load(bool showWhenReady = false)
+        {
             var created = new BannerView(id, size, position);
             view = created;
+            created.Hide();
             created.OnBannerAdLoaded += () => MobileAdsEventExecutor.ExecuteInUpdate(OnLoaded);
             created.OnBannerAdLoadFailed += error => MobileAdsEventExecutor.ExecuteInUpdate(() => OnLoadFailed(error));
 
@@ -272,10 +281,13 @@ public sealed class AdManager : MonoBehaviour
                     return;
 
                 loaded = true;
-                if (hideBanner == hide)
-                    SetStatus(format, "Ad loaded.");
+                if (showWhenReady)
+                    Toggle();
                 else
-                    view.Hide();
+                {
+                    created.Hide();
+                    SetStatus(format, "Ad ready.", true);
+                }
             }
 
             void OnLoadFailed(LoadAdError error)
@@ -283,12 +295,10 @@ public sealed class AdManager : MonoBehaviour
                 if (!this || view != created)
                     return;
 
-                if (hideBanner == hide)
-                    hideBanner = null;
                 view.Destroy();
                 view = null;
                 loaded = false;
-                SetStatus(format, $"Load failed: {error.GetMessage()}");
+                SetStatus(format, $"Load failed. Tap to retry: {error.GetMessage()}", true);
             }
         }
     }
@@ -355,9 +365,9 @@ public sealed class AdManager : MonoBehaviour
         return false;
     }
 
-    void SetStatus(AdFormat format, string message)
+    void SetStatus(AdFormat format, string message, bool interactable = false)
     {
-        StatusChanged?.Invoke(format, message);
-        Debug.Log($"[Ads] {message}");
+        StatusChanged?.Invoke(format, message, interactable);
+        Debug.Log($"[Ads] {format}: {message}");
     }
 }

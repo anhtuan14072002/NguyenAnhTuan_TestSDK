@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public sealed class AdsTest : MonoBehaviour
 {
@@ -11,6 +12,11 @@ public sealed class AdsTest : MonoBehaviour
     [SerializeField] TextMeshProUGUI appOpenStatus;
     [SerializeField] TextMeshProUGUI mrecStatus;
     [SerializeField] TextMeshProUGUI maxDebuggerStatus;
+    [SerializeField] Button interstitialButton;
+    [SerializeField] Button rewardedButton;
+    [SerializeField] Button bannerButton;
+    [SerializeField] Button appOpenButton;
+    [SerializeField] Button mrecButton;
 
     void Awake()
     {
@@ -44,20 +50,21 @@ public sealed class AdsTest : MonoBehaviour
     void SetFullscreenVisibility(bool visible) => demoCanvas.enabled = !visible;
 #endif
 
-    void SetStatus(AdManager.AdFormat format, string message)
+    void SetStatus(AdManager.AdFormat format, string message, bool interactable)
     {
-        var status = format switch
+        var (status, button) = format switch
         {
-            AdManager.AdFormat.Interstitial => interstitialStatus,
-            AdManager.AdFormat.Rewarded => rewardedStatus,
-            AdManager.AdFormat.Banner => bannerStatus,
-            AdManager.AdFormat.AppOpen => appOpenStatus,
-            AdManager.AdFormat.Mrec => mrecStatus,
-            AdManager.AdFormat.Max => maxDebuggerStatus,
-            _ => null
+            AdManager.AdFormat.Interstitial => (interstitialStatus, interstitialButton),
+            AdManager.AdFormat.Rewarded => (rewardedStatus, rewardedButton),
+            AdManager.AdFormat.Banner => (bannerStatus, bannerButton),
+            AdManager.AdFormat.AppOpen => (appOpenStatus, appOpenButton),
+            AdManager.AdFormat.Mrec => (mrecStatus, mrecButton),
+            _ => (maxDebuggerStatus, null)
         };
 
         if (status)
             status.text = message;
+        if (button)
+            button.interactable = interactable;
     }
 }
