@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "910091081416",
+    "project_id": "nguyenanhtuantestsdk",
+    "storage_bucket": "nguyenanhtuantestsdk.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:910091081416:android:a0951b8a011866a8d377fd",
+        "android_client_info": {
+          "package_name": "com.nguyenanhtuan.testsdk"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBy2e7XmGTzPj96tMUWTRsCl681FSFoRRM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
